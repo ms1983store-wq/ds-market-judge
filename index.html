@@ -1,0 +1,1358 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DS相場ジャッジ</title>
+  <style>
+    :root {
+      --bg: #f5f7f8;
+      --surface: #ffffff;
+      --line: #d9e1e5;
+      --text: #172026;
+      --muted: #5d6870;
+      --teal: #087f7a;
+      --teal-soft: #e1f4f1;
+      --green: #16784d;
+      --green-soft: #e2f2e8;
+      --amber: #b97814;
+      --amber-soft: #fff0cf;
+      --red: #b64242;
+      --red-soft: #ffe2df;
+      --ink: #293139;
+      --shadow: 0 16px 45px rgba(23, 32, 38, 0.08);
+      --radius: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        linear-gradient(135deg, rgba(8, 127, 122, 0.08), transparent 34%),
+        linear-gradient(225deg, rgba(185, 120, 20, 0.08), transparent 32%),
+        var(--bg);
+      color: var(--text);
+      font-family: "Yu Gothic", "Meiryo", "Hiragino Kaku Gothic ProN", system-ui, sans-serif;
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    .app-shell {
+      min-height: 100vh;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 18px;
+      align-items: center;
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+    }
+
+    .brand {
+      display: flex;
+      min-width: 0;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-mark {
+      position: relative;
+      flex: 0 0 auto;
+      width: 48px;
+      height: 48px;
+    }
+
+    .brand-mark::before,
+    .brand-mark::after {
+      position: absolute;
+      left: 5px;
+      width: 38px;
+      height: 18px;
+      content: "";
+      border: 2px solid var(--ink);
+      border-radius: 5px;
+      background: #fdfefe;
+      box-shadow: inset 0 0 0 5px #dce8ed;
+    }
+
+    .brand-mark::before {
+      top: 3px;
+    }
+
+    .brand-mark::after {
+      bottom: 3px;
+    }
+
+    .brand-mark span {
+      position: absolute;
+      left: 9px;
+      top: 22px;
+      width: 30px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--teal);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 22px;
+      line-height: 1.2;
+    }
+
+    .brand-sub {
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.35;
+    }
+
+    .mode-toggle {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(78px, 1fr));
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #f2f5f6;
+    }
+
+    .mode-toggle button {
+      min-height: 40px;
+      border: 0;
+      border-right: 1px solid var(--line);
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .mode-toggle button:last-child {
+      border-right: 0;
+    }
+
+    .mode-toggle button.is-active {
+      background: var(--ink);
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(320px, 430px) minmax(0, 1fr);
+      gap: 22px;
+      width: min(1380px, 100%);
+      margin: 0 auto;
+      padding: 22px;
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, 0.9);
+      box-shadow: var(--shadow);
+    }
+
+    .controls {
+      align-self: start;
+      padding: 18px;
+    }
+
+    .section {
+      padding: 18px 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .section:first-child {
+      padding-top: 0;
+      border-top: 0;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .section-title h2,
+    .section-title h3 {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.4;
+    }
+
+    .section-title span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .model-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .model-card {
+      position: relative;
+      min-height: 132px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #ffffff;
+      cursor: pointer;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+    }
+
+    .model-card:hover {
+      transform: translateY(-1px);
+      border-color: rgba(8, 127, 122, 0.55);
+    }
+
+    .model-card input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .model-card.is-selected {
+      border-color: var(--teal);
+      box-shadow: 0 0 0 3px rgba(8, 127, 122, 0.16);
+    }
+
+    .device {
+      position: relative;
+      width: 74px;
+      height: 54px;
+      margin-bottom: 10px;
+    }
+
+    .device::before,
+    .device::after {
+      position: absolute;
+      left: 0;
+      width: 74px;
+      height: 23px;
+      content: "";
+      border: 2px solid var(--ink);
+      border-radius: 6px;
+      background: #f9fbfc;
+      box-shadow: inset 0 0 0 6px #dbe8ea;
+    }
+
+    .device::before {
+      top: 0;
+    }
+
+    .device::after {
+      bottom: 0;
+    }
+
+    .device span {
+      position: absolute;
+      left: 10px;
+      top: 25px;
+      width: 54px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--device-accent, var(--teal));
+    }
+
+    .model-name {
+      display: block;
+      min-height: 42px;
+      font-weight: 800;
+      line-height: 1.25;
+    }
+
+    .model-code {
+      display: block;
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.3;
+    }
+
+    .field {
+      display: grid;
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+
+    .field label {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .input-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 112px;
+      gap: 10px;
+    }
+
+    .money-input,
+    .number-input,
+    .select {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #ffffff;
+      color: var(--text);
+    }
+
+    .money-input:focus,
+    .number-input:focus,
+    .select:focus {
+      outline: 3px solid rgba(8, 127, 122, 0.18);
+      border-color: var(--teal);
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #f2f5f6;
+    }
+
+    .segmented label {
+      position: relative;
+      min-height: 42px;
+      border-right: 1px solid var(--line);
+      cursor: pointer;
+    }
+
+    .segmented label:last-child {
+      border-right: 0;
+    }
+
+    .segmented input {
+      position: absolute;
+      opacity: 0;
+    }
+
+    .segmented span {
+      display: grid;
+      min-height: 42px;
+      place-items: center;
+      padding: 7px 6px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .segmented input:checked + span {
+      background: var(--teal);
+      color: #ffffff;
+    }
+
+    .check-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .check {
+      position: relative;
+      display: flex;
+      min-height: 42px;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #ffffff;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .check input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--teal);
+    }
+
+    .results {
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.94);
+    }
+
+    .result-hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(250px, 0.85fr);
+      gap: 20px;
+      align-items: stretch;
+      padding: 22px;
+      background:
+        linear-gradient(145deg, rgba(8, 127, 122, 0.14), transparent 50%),
+        linear-gradient(315deg, rgba(182, 66, 66, 0.08), transparent 52%),
+        #ffffff;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .verdict-block {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+      min-height: 254px;
+    }
+
+    .verdict-label {
+      display: inline-flex;
+      width: fit-content;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--teal-soft);
+      color: var(--teal);
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .verdict-label::before {
+      width: 10px;
+      height: 10px;
+      content: "";
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .verdict-title {
+      margin: 14px 0 8px;
+      font-size: 36px;
+      line-height: 1.08;
+    }
+
+    .verdict-copy {
+      max-width: 780px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.7;
+    }
+
+    .model-snapshot {
+      display: grid;
+      grid-template-columns: 92px minmax(0, 1fr);
+      gap: 14px;
+      align-items: center;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #ffffff;
+    }
+
+    .model-snapshot .device {
+      width: 88px;
+      height: 66px;
+      margin: 0;
+    }
+
+    .model-snapshot .device::before,
+    .model-snapshot .device::after {
+      width: 88px;
+      height: 29px;
+    }
+
+    .model-snapshot .device span {
+      top: 31px;
+      width: 66px;
+    }
+
+    .snapshot-name {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 900;
+      line-height: 1.25;
+    }
+
+    .snapshot-meta {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .gauge-wrap {
+      margin-top: 18px;
+    }
+
+    .gauge {
+      position: relative;
+      height: 14px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--green) 0 33%, var(--amber) 33% 68%, var(--red) 68% 100%);
+    }
+
+    .gauge-marker {
+      position: absolute;
+      top: -5px;
+      left: 50%;
+      width: 4px;
+      height: 24px;
+      border-radius: 999px;
+      background: #111;
+      box-shadow: 0 0 0 2px #ffffff;
+      transform: translateX(-2px);
+    }
+
+    .gauge-labels {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .metric {
+      min-height: 112px;
+      padding: 15px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #ffffff;
+    }
+
+    .metric small {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1.4;
+    }
+
+    .metric strong {
+      display: block;
+      margin-top: 7px;
+      font-size: 25px;
+      line-height: 1.1;
+    }
+
+    .metric span {
+      display: block;
+      margin-top: 9px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .result-body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
+      gap: 18px;
+      padding: 22px;
+    }
+
+    .wide-section {
+      min-width: 0;
+    }
+
+    .price-table {
+      width: 100%;
+      border-collapse: collapse;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #ffffff;
+    }
+
+    .price-table th,
+    .price-table td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .price-table tr:last-child th,
+    .price-table tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .price-table th {
+      width: 38%;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .price-table td {
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .note-list {
+      display: grid;
+      gap: 10px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .note-list li {
+      padding: 12px 13px;
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--teal);
+      border-radius: var(--radius);
+      background: #ffffff;
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .note-list li.warn {
+      border-left-color: var(--amber);
+      background: var(--amber-soft);
+    }
+
+    .note-list li.danger {
+      border-left-color: var(--red);
+      background: var(--red-soft);
+    }
+
+    .sources {
+      padding: 0 22px 22px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.7;
+    }
+
+    .sources a {
+      color: var(--teal);
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .sources a:hover {
+      text-decoration: underline;
+    }
+
+    .empty-price {
+      color: var(--muted);
+    }
+
+    .status-buy {
+      background: var(--green-soft);
+      color: var(--green);
+    }
+
+    .status-watch {
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    .status-stop {
+      background: var(--red-soft);
+      color: var(--red);
+    }
+
+    @media (max-width: 1040px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+
+      .controls {
+        align-self: stretch;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .topbar {
+        grid-template-columns: 1fr;
+        padding: 14px;
+      }
+
+      .workspace {
+        padding: 14px;
+      }
+
+      .result-hero,
+      .result-body {
+        grid-template-columns: 1fr;
+      }
+
+      .metric-grid,
+      .model-grid,
+      .check-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .segmented {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .segmented label:nth-child(3) {
+        border-right: 0;
+      }
+
+      .segmented label:nth-child(n + 4) {
+        border-top: 1px solid var(--line);
+      }
+
+      .verdict-title {
+        font-size: 28px;
+      }
+
+      .input-row {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"><span></span></div>
+        <div>
+          <h1>DS相場ジャッジ</h1>
+          <div class="brand-sub">3DS LL / 2DS LL / new 3DS LL / new 2DS LL</div>
+        </div>
+      </div>
+      <div class="mode-toggle" role="group" aria-label="判定モード">
+        <button type="button" class="is-active" data-mode="buy">買う</button>
+        <button type="button" data-mode="sell">売る</button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <aside class="panel controls" aria-label="査定条件">
+        <section class="section">
+          <div class="section-title">
+            <h2>モデル</h2>
+            <span id="updatedLabel">2026/06/04基準</span>
+          </div>
+          <div class="model-grid" id="modelGrid"></div>
+        </section>
+
+        <section class="section">
+          <div class="section-title">
+            <h3>価格と状態</h3>
+          </div>
+          <div class="input-row">
+            <div class="field">
+              <label for="priceInput" id="priceLabel">見ている価格</label>
+              <input id="priceInput" class="money-input" type="number" inputmode="numeric" min="0" step="100" placeholder="例: 24800">
+            </div>
+            <div class="field">
+              <label for="channelSelect">取引先</label>
+              <select id="channelSelect" class="select">
+                <option value="flea">フリマ</option>
+                <option value="shop">中古店保証</option>
+                <option value="auction">オークション</option>
+                <option value="buyback">買取店</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>本体状態</label>
+            <div class="segmented" role="radiogroup" aria-label="本体状態">
+              <label><input type="radio" name="condition" value="mint"><span>S</span></label>
+              <label><input type="radio" name="condition" value="good" checked><span>A</span></label>
+              <label><input type="radio" name="condition" value="normal"><span>B</span></label>
+              <label><input type="radio" name="condition" value="worn"><span>C</span></label>
+              <label><input type="radio" name="condition" value="junk"><span>J</span></label>
+            </div>
+          </div>
+
+          <div class="input-row">
+            <div class="field">
+              <label for="colorSelect">カラー/版</label>
+              <select id="colorSelect" class="select">
+              </select>
+            </div>
+            <div class="field">
+              <label for="feeInput">手数料</label>
+              <input id="feeInput" class="number-input" type="number" min="0" max="30" step="0.5" value="10">
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="shippingInput">送料</label>
+            <input id="shippingInput" class="number-input" type="number" min="0" step="50" value="750">
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-title">
+            <h3>付属品</h3>
+          </div>
+          <div class="check-grid">
+            <label class="check"><input type="checkbox" data-accessory="box">箱/説明書</label>
+            <label class="check"><input type="checkbox" data-accessory="charger" checked>充電器/USB</label>
+            <label class="check"><input type="checkbox" data-accessory="stylus" checked>タッチペン</label>
+            <label class="check"><input type="checkbox" data-accessory="memory" checked>SD/microSD</label>
+            <label class="check"><input type="checkbox" data-accessory="cards">ARカード</label>
+            <label class="check"><input type="checkbox" data-accessory="protector">保護フィルム</label>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-title">
+            <h3>減点要素</h3>
+          </div>
+          <div class="check-grid">
+            <label class="check"><input type="checkbox" data-issue="yellow">液晶黄ばみ</label>
+            <label class="check"><input type="checkbox" data-issue="hinge">ヒンジ緩み</label>
+            <label class="check"><input type="checkbox" data-issue="scratch">画面キズ</label>
+            <label class="check"><input type="checkbox" data-issue="stick">ボタン不良</label>
+            <label class="check"><input type="checkbox" data-issue="battery">電池劣化</label>
+            <label class="check"><input type="checkbox" data-issue="unknown">動作未確認</label>
+          </div>
+        </section>
+      </aside>
+
+      <section class="panel results" aria-live="polite">
+        <div class="result-hero">
+          <div class="verdict-block">
+            <div>
+              <span class="verdict-label status-buy" id="verdictBadge">判定</span>
+              <h2 class="verdict-title" id="verdictTitle">相場内</h2>
+              <p class="verdict-copy" id="verdictCopy"></p>
+            </div>
+            <div class="gauge-wrap" aria-label="価格ゲージ">
+              <div class="gauge"><span class="gauge-marker" id="gaugeMarker"></span></div>
+              <div class="gauge-labels">
+                <span>割安</span>
+                <span>相場</span>
+                <span>割高</span>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="model-snapshot">
+              <div class="device" id="snapshotDevice" aria-hidden="true"><span></span></div>
+              <div>
+                <p class="snapshot-name" id="snapshotName"></p>
+                <p class="snapshot-meta" id="snapshotMeta"></p>
+              </div>
+            </div>
+            <div class="metric-grid" style="margin-top: 12px;">
+              <div class="metric">
+                <small>推定相場</small>
+                <strong id="marketRange"></strong>
+                <span id="marketNote"></span>
+              </div>
+              <div class="metric">
+                <small id="primaryMetricLabel">買い上限</small>
+                <strong id="primaryMetric"></strong>
+                <span id="primaryMetricNote"></span>
+              </div>
+              <div class="metric">
+                <small>販売数</small>
+                <strong id="salesCount"></strong>
+                <span id="salesCountNote"></span>
+              </div>
+              <div class="metric">
+                <small>入力価格差</small>
+                <strong id="priceDiff"></strong>
+                <span id="priceDiffNote"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="result-body">
+          <div class="wide-section">
+            <div class="section-title">
+              <h3>相場ライン</h3>
+              <span id="modeHint">購入判断</span>
+            </div>
+            <table class="price-table">
+              <tbody>
+                <tr>
+                  <th>狙い目</th>
+                  <td id="lineGreat"></td>
+                </tr>
+                <tr>
+                  <th>相場内</th>
+                  <td id="lineFair"></td>
+                </tr>
+                <tr>
+                  <th>要確認</th>
+                  <td id="lineWatch"></td>
+                </tr>
+                <tr>
+                  <th id="netRowLabel">フリマ手取り</th>
+                  <td id="netRow"></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div>
+            <div class="section-title">
+              <h3>チェック</h3>
+            </div>
+            <ul class="note-list" id="notes"></ul>
+          </div>
+        </div>
+
+        <div class="sources">
+          基準作成日: 2026/06/04。相場はメルカリ公開検索の売り切れ/取引中結果を、2026/03/04以降の直近3か月条件で取得。今日追加数は2026/06/04条件の取得件数。参考:
+          <a href="https://jp.mercari.com/search?keyword=%E3%83%8B%E3%83%B3%E3%83%86%E3%83%B3%E3%83%89%E3%83%BC3DS%20LL%20%E6%9C%AC%E4%BD%93&status=sold_out&sort=created_time&order=desc" target="_blank" rel="noreferrer">メルカリ 3DS LL検索</a>,
+          <a href="https://jp.mercari.com/search?keyword=New%20%E3%83%8B%E3%83%B3%E3%83%86%E3%83%B3%E3%83%89%E3%83%BC3DS%20LL%20%E6%9C%AC%E4%BD%93&status=sold_out&sort=created_time&order=desc" target="_blank" rel="noreferrer">メルカリ New 3DS LL検索</a>,
+          <a href="https://jp.mercari.com/search?keyword=New%20%E3%83%8B%E3%83%B3%E3%83%86%E3%83%B3%E3%83%89%E3%83%BC2DS%20LL%20%E6%9C%AC%E4%BD%93&status=sold_out&sort=created_time&order=desc" target="_blank" rel="noreferrer">メルカリ New 2DS LL検索</a>,
+          <a href="https://www.nintendo.co.jp/hardware/3dsseries/3dsll/index.html" target="_blank" rel="noreferrer">任天堂 3DS LL</a>,
+          <a href="https://www.nintendo.co.jp/hardware/3dsseries/new3dsll/index.html" target="_blank" rel="noreferrer">任天堂 New 3DS LL</a>,
+          <a href="https://www.nintendo.co.jp/hardware/3dsseries/new2dsll/index.html" target="_blank" rel="noreferrer">任天堂 New 2DS LL</a>。
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const modelData = {
+      "3dsll": {
+        label: "3DS LL",
+        official: "ニンテンドー3DS LL",
+        code: "SPR-001",
+        release: "2012/07/28",
+        accent: "#087f7a",
+        base: 16500,
+        confidence: "高",
+        marketKey: "3dsll_all",
+        todayKey: "3dsll_today",
+        note: "旧LL。メルカリでは液晶とヒンジの状態差が価格に出やすい。",
+        colors: [
+          { key: "all", label: "モデル平均", statsKey: "3dsll_all", accent: "#087f7a" },
+          { key: "black", label: "ブラック", statsKey: "3dsll_all", accent: "#202326" },
+          { key: "blue_black", label: "ブルー×ブラック", statsKey: "3dsll_blue_black", accent: "#226aa6" },
+          { key: "red_black", label: "レッド×ブラック", statsKey: "3dsll_red_black", accent: "#b64242" },
+          { key: "silver_black", label: "シルバー×ブラック", statsKey: "3dsll_silver_black", accent: "#8e969b" },
+          { key: "white", label: "ホワイト", statsKey: "3dsll_white", accent: "#d9e1e5" },
+          { key: "mint_white", label: "ミント×ホワイト", statsKey: "3dsll_mint_white", accent: "#71c7b2" },
+          { key: "pink_white", label: "ピンク×ホワイト", statsKey: "3dsll_pink_white", accent: "#df8aa8" }
+        ]
+      },
+      "2dsll": {
+        label: "2DS LL",
+        official: "2DS LL表記",
+        code: "JAN-001確認",
+        release: "2017/07/13相当",
+        accent: "#b97814",
+        base: 22200,
+        confidence: "中",
+        marketKey: "2dsll_all",
+        todayKey: "2dsll_today",
+        alias: true,
+        note: "国内流通ではNewニンテンドー2DS LLの略記として扱われることが多い。",
+        colors: [
+          { key: "all", label: "モデル平均", statsKey: "2dsll_all", accent: "#b97814" },
+          { key: "black_turquoise", label: "ブラック×ターコイズ", statsKey: "new2dsll_black_turquoise", accent: "#1fb6b8" },
+          { key: "black_lime", label: "ブラック×ライム", statsKey: "new2dsll_black_lime", accent: "#8dc63f" },
+          { key: "white_orange", label: "ホワイト×オレンジ", statsKey: "new2dsll_white_orange", accent: "#f0832f" },
+          { key: "white_lavender", label: "ホワイト×ラベンダー", statsKey: "new2dsll_white_lavender", accent: "#a891c9" },
+          { key: "pikachu", label: "ピカチュウエディション", statsKey: "new2dsll_pikachu", accent: "#f4c542", limited: true },
+          { key: "monsterball", label: "モンスターボールエディション", statsKey: "new2dsll_monsterball", accent: "#d64545", limited: true }
+        ]
+      },
+      "new3dsll": {
+        label: "new 3DS LL",
+        official: "Newニンテンドー3DS LL",
+        code: "RED-001",
+        release: "2014/10/11",
+        accent: "#b64242",
+        base: 26300,
+        confidence: "高",
+        marketKey: "new3dsll_all",
+        todayKey: "new3dsll_today",
+        note: "3Dブレ防止とNew専用ソフト対応。色ごとの中央値差が比較的大きい。",
+        colors: [
+          { key: "all", label: "モデル平均", statsKey: "new3dsll_all", accent: "#b64242" },
+          { key: "metallic_black", label: "メタリックブラック", statsKey: "new3dsll_metallic_black", accent: "#22252a" },
+          { key: "metallic_blue", label: "メタリックブルー", statsKey: "new3dsll_metallic_blue", accent: "#276aa9" },
+          { key: "metallic_red", label: "メタリックレッド", statsKey: "new3dsll_metallic_red", accent: "#c83b43" },
+          { key: "pearl_white", label: "パールホワイト", statsKey: "new3dsll_pearl_white", accent: "#dfe4e4" },
+          { key: "lime_black", label: "ライム×ブラック", statsKey: "new3dsll_lime_black", accent: "#8dc63f" },
+          { key: "pink_white", label: "ピンク×ホワイト", statsKey: "new3dsll_pink_white", accent: "#df8aa8" }
+        ]
+      },
+      "new2dsll": {
+        label: "new 2DS LL",
+        official: "Newニンテンドー2DS LL",
+        code: "JAN-001",
+        release: "2017/07/13",
+        accent: "#16784d",
+        base: 22500,
+        confidence: "高",
+        marketKey: "new2dsll_all",
+        todayKey: "new2dsll_today",
+        note: "軽量で需要が強い。ブラック×ターコイズ、ブラック×ライムなど具体色で見る。",
+        colors: [
+          { key: "all", label: "モデル平均", statsKey: "new2dsll_all", accent: "#16784d" },
+          { key: "black_turquoise", label: "ブラック×ターコイズ", statsKey: "new2dsll_black_turquoise", accent: "#1fb6b8" },
+          { key: "black_lime", label: "ブラック×ライム", statsKey: "new2dsll_black_lime", accent: "#8dc63f" },
+          { key: "white_orange", label: "ホワイト×オレンジ", statsKey: "new2dsll_white_orange", accent: "#f0832f" },
+          { key: "white_lavender", label: "ホワイト×ラベンダー", statsKey: "new2dsll_white_lavender", accent: "#a891c9" },
+          { key: "pikachu", label: "ピカチュウエディション", statsKey: "new2dsll_pikachu", accent: "#f4c542", limited: true },
+          { key: "monsterball", label: "モンスターボールエディション", statsKey: "new2dsll_monsterball", accent: "#d64545", limited: true }
+        ]
+      }
+    };
+
+    const mercariMarketData = {
+      "3dsll_all": { count: 11, min: 10000, p25: 15800, median: 16500, p75: 19500, max: 25000, avg: 16659 },
+      "2dsll_all": { count: 12, min: 8500, p25: 12000, median: 22222, p75: 25000, max: 44988, avg: 21976 },
+      "new3dsll_all": { count: 9, min: 10000, p25: 21111, median: 26300, p75: 30000, max: 39999, avg: 24823 },
+      "new2dsll_all": { count: 10, min: 9999, p25: 20000, median: 22500, p75: 24900, max: 26399, avg: 21532 },
+      "3dsll_blue_black": { count: 11, min: 7000, p25: 15000, median: 16000, p75: 18000, max: 26980, avg: 16770 },
+      "3dsll_red_black": { count: 9, min: 10000, p25: 15000, median: 16500, p75: 17777, max: 25000, avg: 16820 },
+      "3dsll_silver_black": { count: 9, min: 4000, p25: 9499, median: 13000, p75: 15700, max: 18490, avg: 12242 },
+      "3dsll_white": { count: 11, min: 7500, p25: 13900, median: 15450, p75: 17000, max: 33000, avg: 15623 },
+      "3dsll_mint_white": { count: 9, min: 10000, p25: 17000, median: 18990, p75: 20000, max: 28000, avg: 18710 },
+      "3dsll_pink_white": { count: 10, min: 9500, p25: 14500, median: 15000, p75: 15500, max: 22100, avg: 15510 },
+      "new3dsll_metallic_black": { count: 11, min: 12980, p25: 19000, median: 22500, p75: 30000, max: 39999, avg: 24625 },
+      "new3dsll_metallic_blue": { count: 10, min: 10000, p25: 18000, median: 20000, p75: 22999, max: 27500, avg: 20061 },
+      "new3dsll_metallic_red": { count: 12, min: 6000, p25: 21500, median: 23500, p75: 32000, max: 36000, avg: 24594 },
+      "new3dsll_pearl_white": { count: 7, min: 20800, p25: 27000, median: 29980, p75: 33000, max: 42500, avg: 29786 },
+      "new3dsll_lime_black": { count: 10, min: 13000, p25: 25000, median: 26800, p75: 29000, max: 37600, avg: 26915 },
+      "new3dsll_pink_white": { count: 8, min: 15500, p25: 19620, median: 23000, p75: 26500, max: 28000, avg: 22730 },
+      "new2dsll_black_turquoise": { count: 9, min: 9999, p25: 20000, median: 22222, p75: 29980, max: 35000, avg: 23376 },
+      "new2dsll_black_lime": { count: 12, min: 15500, p25: 19800, median: 23480, p75: 24200, max: 37600, avg: 24309 },
+      "new2dsll_white_orange": { count: 11, min: 14500, p25: 18500, median: 24000, p75: 27900, max: 35000, avg: 22990 },
+      "new2dsll_white_lavender": { count: 10, min: 18000, p25: 20999, median: 27800, p75: 29798, max: 35000, avg: 26130 },
+      "new2dsll_pikachu": { count: 8, min: 35000, p25: 49999, median: 73000, p75: 74000, max: 85000, avg: 62725 },
+      "new2dsll_monsterball": { count: 10, min: 5900, p25: 29000, median: 36980, p75: 40000, max: 54980, avg: 34419 },
+      "3dsll_today": { count: 11, min: 11000, p25: 14444, median: 16000, p75: 19500, max: 30000, avg: 17258 },
+      "2dsll_today": { count: 12, min: 8500, p25: 12000, median: 22222, p75: 25000, max: 44988, avg: 21976 },
+      "new3dsll_today": { count: 9, min: 10000, p25: 21111, median: 22400, p75: 29000, max: 39999, avg: 23646 },
+      "new2dsll_today": { count: 10, min: 9999, p25: 20000, median: 22500, p75: 24900, max: 26399, avg: 21532 }
+    };
+
+    const conditionData = {
+      mint: { label: "S", multiplier: 1.18, copy: "未使用級/極美品" },
+      good: { label: "A", multiplier: 1.06, copy: "良品" },
+      normal: { label: "B", multiplier: 0.94, copy: "通常中古" },
+      worn: { label: "C", multiplier: 0.78, copy: "傷多め" },
+      junk: { label: "J", multiplier: 0.46, copy: "ジャンク" }
+    };
+
+    const channelData = {
+      flea: { label: "フリマ", multiplier: 1, copy: "保証なし前提" },
+      shop: { label: "中古店保証", multiplier: 1.08, copy: "保証込み" },
+      auction: { label: "オークション", multiplier: 0.94, copy: "返品条件注意" },
+      buyback: { label: "買取店", multiplier: 0.58, copy: "提示額ベース" }
+    };
+
+    const accessoryData = {
+      box: { label: "箱/説明書", value: 1800 },
+      charger: { label: "充電器/USB", value: 900 },
+      stylus: { label: "タッチペン", value: 600 },
+      memory: { label: "SD/microSD", value: 500 },
+      cards: { label: "ARカード", value: 350 },
+      protector: { label: "保護フィルム", value: 250 }
+    };
+
+    const issueData = {
+      yellow: { label: "液晶黄ばみ", value: 2400, danger: false },
+      hinge: { label: "ヒンジ緩み", value: 2000, danger: false },
+      scratch: { label: "画面キズ", value: 2200, danger: false },
+      stick: { label: "ボタン不良", value: 3200, danger: true },
+      battery: { label: "電池劣化", value: 2100, danger: false },
+      unknown: { label: "動作未確認", value: 6200, danger: true }
+    };
+
+    const state = {
+      model: "new3dsll",
+      mode: "buy"
+    };
+
+    const formatter = new Intl.NumberFormat("ja-JP", {
+      style: "currency",
+      currency: "JPY",
+      maximumFractionDigits: 0
+    });
+
+    const byId = (id) => document.getElementById(id);
+    const round100 = (value) => Math.round(value / 100) * 100;
+    const yen = (value) => {
+      const rounded = round100(value);
+      return `${rounded < 0 ? "-" : ""}${formatter.format(Math.abs(rounded))}`;
+    };
+
+    function checkedValue(name) {
+      return document.querySelector(`input[name="${name}"]:checked`).value;
+    }
+
+    function checkedKeys(selector, attr) {
+      return [...document.querySelectorAll(`${selector}:checked`)].map((input) => input.dataset[attr]);
+    }
+
+    function getSelectedColor() {
+      const model = modelData[state.model];
+      const selectedKey = byId("colorSelect").value || "all";
+      return model.colors.find((color) => color.key === selectedKey) || model.colors[0];
+    }
+
+    function getStats(statsKey) {
+      return mercariMarketData[statsKey] || { count: 0, min: 0, p25: 0, median: 0, p75: 0, max: 0, avg: 0 };
+    }
+
+    function populateColors() {
+      const model = modelData[state.model];
+      const select = byId("colorSelect");
+      const current = select.value;
+      select.innerHTML = model.colors.map((color) => {
+        const stats = getStats(color.statsKey);
+        const suffix = stats.count ? ` / 中央 ${yen(stats.median)}` : "";
+        return `<option value="${color.key}">${color.label}${suffix}</option>`;
+      }).join("");
+      select.value = model.colors.some((color) => color.key === current) ? current : "all";
+    }
+
+    function initModels() {
+      const grid = byId("modelGrid");
+      grid.innerHTML = Object.entries(modelData).map(([key, model]) => `
+        <label class="model-card${key === state.model ? " is-selected" : ""}" data-model-card="${key}">
+          <input type="radio" name="model" value="${key}" ${key === state.model ? "checked" : ""}>
+          <span class="device" style="--device-accent:${model.accent}" aria-hidden="true"><span></span></span>
+          <span class="model-name">${model.label}</span>
+          <span class="model-code">${model.code}</span>
+        </label>
+      `).join("");
+      populateColors();
+    }
+
+    function bindEvents() {
+      document.querySelectorAll("[data-mode]").forEach((button) => {
+        button.addEventListener("click", () => {
+          state.mode = button.dataset.mode;
+          document.querySelectorAll("[data-mode]").forEach((item) => item.classList.toggle("is-active", item === button));
+          calculate();
+        });
+      });
+
+      document.addEventListener("input", (event) => {
+        if (event.target.matches("input, select")) {
+          if (event.target.name === "model") {
+            state.model = event.target.value;
+            populateColors();
+          }
+          calculate();
+        }
+      });
+
+      document.addEventListener("change", (event) => {
+        if (event.target.matches("input, select")) {
+          if (event.target.name === "model") {
+            state.model = event.target.value;
+            populateColors();
+          }
+          calculate();
+        }
+      });
+    }
+
+    function calculateValue() {
+      const model = modelData[state.model];
+      const condition = conditionData[checkedValue("condition")];
+      const color = getSelectedColor();
+      const marketStats = getStats(color.statsKey || model.marketKey);
+      const channel = channelData[byId("channelSelect").value];
+      const accessories = checkedKeys("[data-accessory]", "accessory");
+      const issues = checkedKeys("[data-issue]", "issue");
+
+      const accessoryTotal = accessories.reduce((sum, key) => sum + accessoryData[key].value, 0);
+      const issueTotal = issues.reduce((sum, key) => sum + issueData[key].value, 0);
+      const base = marketStats.median || model.base;
+      const raw = base * condition.multiplier + accessoryTotal - issueTotal;
+      const market = Math.max(2500, raw) * channel.multiplier;
+      const riskCount = issues.length + (accessories.includes("charger") ? 0 : 1) + (accessories.includes("stylus") ? 0 : 1);
+
+      return { model, condition, color, marketStats, channel, accessories, issues, market, riskCount, accessoryTotal, issueTotal };
+    }
+
+    function statusForBuy(price, market, riskCount) {
+      if (!price) {
+        return {
+          key: "buy",
+          title: "相場ライン表示",
+          badge: "基準",
+          copy: "価格を入れると、現在の条件に対して割安か割高かを判定します。"
+        };
+      }
+
+      const ratio = price / market;
+      if (ratio <= 0.83 && riskCount < 3) {
+        return { key: "buy", title: "買い候補", badge: "割安", copy: "状態説明と写真が一致するなら狙いやすい価格です。動作確認の文言だけは最後に確認してください。" };
+      }
+      if (ratio <= 1.08 && riskCount < 4) {
+        return { key: "buy", title: "相場内", badge: "適正", copy: "大きな割安感はないものの、付属品と状態が揃っていれば無理のない価格帯です。" };
+      }
+      if (ratio <= 1.2 && riskCount < 5) {
+        return { key: "watch", title: "条件次第", badge: "要確認", copy: "価格はやや強めです。保証、限定版、液晶状態、箱付きなどの上乗せ理由があるか見ます。" };
+      }
+      return { key: "stop", title: "見送り寄り", badge: "割高", copy: "通常条件では高めです。希少限定版や極美品でないなら、下の相場ラインまで待つ判断が堅いです。" };
+    }
+
+    function statusForSell(price, market, net, channelKey) {
+      if (!price) {
+        return {
+          key: "buy",
+          title: "出品ライン表示",
+          badge: "基準",
+          copy: "予定価格を入れると、手取りが相場に対して強いか弱いかを判定します。"
+        };
+      }
+
+      const compare = channelKey === "buyback" ? price : net;
+      const ratio = compare / market;
+      if (ratio >= 1.02) {
+        return { key: "buy", title: "強めで成立圏", badge: "高め", copy: "写真と説明が丁寧なら上振れを狙えるラインです。急がない出品向きです。" };
+      }
+      if (ratio >= 0.88) {
+        return { key: "watch", title: "売りやすい", badge: "標準", copy: "成約速度と手取りのバランスがよい価格帯です。値下げ余地を少し残すと扱いやすいです。" };
+      }
+      return { key: "stop", title: "安売り寄り", badge: "低め", copy: "早く手放す価格です。状態が良い個体なら、もう少し上の出品ラインから始めてもよさそうです。" };
+    }
+
+    function buildNotes(context, price, market, net) {
+      const notes = [];
+      const { model, condition, channel, issues, accessories, color, marketStats } = context;
+      if (model.alias) {
+        notes.push({ type: "warn", text: "2DS LL表記はJAN-001ならNewニンテンドー2DS LL扱い。背面型番と写真で確認。" });
+      }
+      if (marketStats.count) {
+        notes.push({ type: "ok", text: `メルカリ直近3か月の${color.label}売り切れ/取引中 ${marketStats.count}件から中央値を使用。` });
+      }
+      if (checkedValue("condition") === "junk" || issues.includes("unknown")) {
+        notes.push({ type: "danger", text: "動作未確認やジャンクは、液晶・充電端子・スライドパッドの修理費を先に織り込む。" });
+      }
+      if (issues.includes("yellow") || issues.includes("hinge")) {
+        notes.push({ type: "warn", text: "液晶黄ばみとヒンジ緩みは写真で見落としやすく、到着後の満足度に直結しやすい。" });
+      }
+      if (!accessories.includes("charger")) {
+        notes.push({ type: "warn", text: "充電器なしは追加購入だけでなく、到着後すぐの動作確認が遅れる。" });
+      }
+      if (color.limited) {
+        notes.push({ type: "ok", text: "限定版は通常色の平均ではなく、箱・外装・同梱物の欠品で別査定にする。" });
+      }
+      if (state.mode === "buy" && price && price < market * 0.78) {
+        notes.push({ type: "warn", text: "相場よりかなり安い価格は、液晶不良・ボタン不良・リージョン説明の抜けを疑って確認。" });
+      }
+      if (state.mode === "sell" && price && net > market * 1.08) {
+        notes.push({ type: "ok", text: "高め出品では、上下画面の発色、ヒンジ角度、付属品を写真で先に見せると説明が強くなる。" });
+      }
+      notes.push({ type: "ok", text: `${model.code} / ${condition.copy} / ${channel.label} / ${color.label} の条件で計算。` });
+      return notes.slice(0, 5);
+    }
+
+    function updateModelSelection(model) {
+      document.querySelectorAll("[data-model-card]").forEach((card) => {
+        card.classList.toggle("is-selected", card.dataset.modelCard === state.model);
+      });
+      byId("snapshotDevice").style.setProperty("--device-accent", model.accent);
+    }
+
+    function calculate() {
+      const context = calculateValue();
+      const { model, color, channel, market, marketStats } = context;
+      const price = Number(byId("priceInput").value || 0);
+      const fee = Math.min(30, Math.max(0, Number(byId("feeInput").value || 0)));
+      const shipping = Math.max(0, Number(byId("shippingInput").value || 0));
+      const net = price ? Math.max(0, price * (1 - fee / 100) - shipping) : 0;
+
+      const lowFactor = marketStats.median ? Math.max(0.55, Math.min(1, marketStats.p25 / marketStats.median)) : 0.88;
+      const highFactor = marketStats.median ? Math.max(1, Math.min(1.65, marketStats.p75 / marketStats.median)) : 1.08;
+      const marketLow = market * lowFactor;
+      const marketHigh = market * highFactor;
+      const greatLine = market * 0.83;
+      const watchLine = market * 1.2;
+      const buyLimit = market * 1.08;
+      const listLow = market * 1.02;
+      const listHigh = market * 1.16;
+      const quickSell = market * 0.9;
+      const buybackHigh = market * 0.72;
+      const todayStats = getStats(model.todayKey);
+      const status = state.mode === "buy"
+        ? statusForBuy(price, market, context.riskCount)
+        : statusForSell(price, market, net, byId("channelSelect").value);
+
+      updateModelSelection(model);
+      byId("snapshotDevice").style.setProperty("--device-accent", color.accent || model.accent);
+      byId("priceLabel").textContent = state.mode === "buy" ? "見ている価格" : "予定/提示価格";
+      byId("modeHint").textContent = state.mode === "buy" ? "購入判断" : "売却判断";
+      byId("snapshotName").textContent = model.label;
+      byId("snapshotMeta").textContent = `${color.label} / ${model.official} / ${model.code} / 発売 ${model.release}`;
+      byId("verdictBadge").textContent = status.badge;
+      byId("verdictBadge").className = `verdict-label status-${status.key}`;
+      byId("verdictTitle").textContent = status.title;
+      byId("verdictCopy").textContent = status.copy;
+      byId("marketRange").textContent = `${yen(marketLow)} - ${yen(marketHigh)}`;
+      byId("marketNote").textContent = `${color.label} 中央 ${yen(marketStats.median || model.base)} / ${model.note}`;
+      byId("primaryMetricLabel").textContent = state.mode === "buy" ? "買い上限" : "出品目安";
+      byId("primaryMetric").textContent = state.mode === "buy" ? yen(buyLimit) : `${yen(listLow)} - ${yen(listHigh)}`;
+      byId("primaryMetricNote").textContent = state.mode === "buy" ? "3か月中央値から状態/付属品を補正" : `${yen(quickSell)}前後なら早売り寄り`;
+      byId("salesCount").textContent = `${marketStats.count || 0}件`;
+      byId("salesCountNote").textContent = `今日追加 ${todayStats.count || 0}件 / 取得 2026/06/04`;
+
+      if (price) {
+        const diff = state.mode === "buy" ? price - market : (byId("channelSelect").value === "buyback" ? price - buybackHigh : net - market);
+        byId("priceDiff").textContent = `${diff >= 0 ? "+" : ""}${yen(diff).replace("￥-", "-￥")}`;
+        byId("priceDiffNote").textContent = state.mode === "buy"
+          ? `入力価格 ${yen(price)} / 中央 ${yen(market)}`
+          : `入力 ${yen(price)} / 手取り ${yen(net)}`;
+      } else {
+        byId("priceDiff").innerHTML = `<span class="empty-price">未入力</span>`;
+        byId("priceDiffNote").textContent = "価格入力で差額を表示";
+      }
+
+      byId("lineGreat").textContent = state.mode === "buy"
+        ? `${yen(greatLine)}以下。写真が十分なら買い候補。`
+        : `${yen(listHigh)}以上。強気出品、待ち時間長め。`;
+      byId("lineFair").textContent = state.mode === "buy"
+        ? `${yen(marketLow)} - ${yen(marketHigh)}。メルカリ3か月の四分位を条件補正。`
+        : `${yen(listLow)} - ${yen(listHigh)}。通常の出品開始ライン。`;
+      byId("lineWatch").textContent = state.mode === "buy"
+        ? `${yen(watchLine)}超。限定版、保証、極美品以外は見送り寄り。`
+        : `${yen(quickSell)}前後。早く売るならこの近辺。`;
+      byId("netRowLabel").textContent = state.mode === "buy" ? "取引補正" : "フリマ手取り";
+      byId("netRow").textContent = state.mode === "buy"
+        ? `${channel.label}: ${channel.copy}。メルカリ中央値に ${Math.round((channel.multiplier - 1) * 100)}% 補正。`
+        : (price ? `${yen(price)}出品なら手取り約 ${yen(net)}。手数料${fee}%、送料${yen(shipping)}。` : `手数料${fee}%、送料${yen(shipping)}で計算。`);
+
+      const markerRatio = price ? Math.max(0, Math.min(1, (price / (market * 1.45)) * 0.9)) : 0.5;
+      byId("gaugeMarker").style.left = `${Math.round(markerRatio * 100)}%`;
+
+      const notes = buildNotes(context, price, market, net);
+      byId("notes").innerHTML = notes.map((note) => `<li class="${note.type === "warn" ? "warn" : note.type === "danger" ? "danger" : ""}">${note.text}</li>`).join("");
+    }
+
+    initModels();
+    bindEvents();
+    calculate();
+  </script>
+</body>
+</html>
